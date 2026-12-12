@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Brassbound Post — a roguelike deckbuilder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#0d1b2a;color:#f4e9d4;overflow-x:hidden}
+#app{min-height:100vh;background:radial-gradient(900px 500px at 20% 0%,#1d4e5f 0,transparent 60%),radial-gradient(800px 500px at 90% 100%,#5a2d4d 0,transparent 55%),linear-gradient(#0d1b2a,#13293d)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:2px solid #c9a22755;background:#0a1522cc;position:sticky;top:0;z-index:5}
+.logo{font-size:24px;letter-spacing:2px;color:#ffd97a}.logo small{display:block;font-size:11px;letter-spacing:3px;color:#9fc5c9}
+.pill{background:#1b344d;border:1px solid #c9a22788;border-radius:999px;padding:7px 13px;margin-left:8px;font-size:15px}
+main{max-width:1180px;margin:auto;padding:22px}
+h1{font-size:56px;margin:8px 0;color:#ffd97a;text-shadow:0 4px 0 #7a4a12}h2{color:#ffd97a}
+.btn{background:linear-gradient(#e8b93e,#b97f16);color:#231603;border:0;border-radius:12px;padding:13px 24px;font:700 17px Georgia;cursor:pointer;box-shadow:0 4px 0 #6e4a0a}
+.btn:hover{filter:brightness(1.12)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:#1b344d;color:#f4e9d4;border:1px solid #7fb3b8;box-shadow:none}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center;padding:28px 0}
+.train{font-size:120px;text-align:center;filter:drop-shadow(0 18px 18px #0009);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-1deg)}}
+.panel{background:#12283ecc;border:1px solid #c9a22766;border-radius:18px;padding:20px;box-shadow:0 18px 40px #0007}
+.mapwrap{position:relative;height:560px;background:linear-gradient(#173a4d,#10263a);border-radius:18px;border:1px solid #c9a22766;overflow:hidden}
+.mapwrap svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;border:3px solid #8aa8ad;background:#24465e;color:#fff;font-size:25px;cursor:pointer;z-index:2}
+.node.avail{border-color:#ffd97a;background:#7a5410;box-shadow:0 0 22px #ffd97a99;animation:pulse 1.2s infinite}
+.node.done{background:#2e7d5b;border-color:#a7e8c5}.node.boss{width:76px;height:76px;font-size:36px;background:#5a2038}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.1)}}
+.legend{color:#bcd6da;font-size:14px;margin-top:10px}
+.battle{display:grid;grid-template-columns:230px 1fr;gap:18px}
+.heroBox{text-align:center}.heroBox .face{font-size:105px}.bar{height:18px;background:#07111d;border-radius:99px;overflow:hidden;border:1px solid #ffffff44}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#e25555,#ffb35c);transition:width .35s}
+.bar.blue i{background:linear-gradient(90deg,#3aa6c9,#8fe3ff)}
+.enemies{display:flex;gap:16px;justify-content:center;min-height:250px;align-items:stretch}
+.enemy{flex:1;max-width:300px;text-align:center;cursor:pointer;transition:.15s}.enemy:hover{transform:translateY(-4px)}
+.enemy.sel{outline:3px solid #ffd97a}.enemy .face{font-size:92px}.intent{background:#5a2038;border:1px solid #ff9db1;border-radius:999px;padding:5px 10px;display:inline-block;margin:6px}
+.hand{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px;min-height:205px}
+.card{width:158px;min-height:198px;border-radius:16px;padding:12px;color:#2a1c08;background:linear-gradient(160deg,#fff3cf,#e8cf94);border:3px solid #9a741f;cursor:pointer;position:relative;box-shadow:0 10px 22px #0008;transition:.15s;text-align:left;font-family:Georgia}
+.card:hover{transform:translateY(-12px) rotate(-1deg)}.card:disabled{opacity:.48;cursor:not-allowed;transform:none}
+.card .cost{position:absolute;top:-12px;left:-12px;width:38px;height:38px;border-radius:50%;background:#167a8c;color:white;display:grid;place-items:center;font-weight:900;font-size:19px;border:2px solid #fff}
+.card .art{font-size:48px;text-align:center;margin:8px}.card b{font-size:17px}.card p{font-size:13.5px;line-height:1.35}.card .type{font-size:11px;letter-spacing:2px;color:#7a5410}
+.card.skill{background:linear-gradient(160deg,#dff4ff,#a8d3e6);border-color:#2d7d99}.card.power{background:linear-gradient(160deg,#ffe0ef,#e3a8c9);border-color:#9b3d72}
+.controls{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:14px;flex-wrap:wrap}
+.energy{font-size:22px;background:#123c4d;border:2px solid #55d6e8;border-radius:999px;padding:9px 18px}
+.piles{display:flex;gap:10px;justify-content:center;color:#bcd6da}
+.log{height:92px;overflow:auto;font-size:14px;color:#cfe3e6}
+.rewards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.center{text-align:center}.big{font-size:110px}
+@media(max-width:760px){.hero,.battle{grid-template-columns:1fr}h1{font-size:40px}.enemies{flex-direction:column;align-items:center}}
+</style></head><body><div id="app">
+<header><div class="logo">✉ THE BRASSBOUND POST<small>A ROGUELIKE DECKBUILDER</small></div>
+<div id="hud"></div></header><main id="screen"></main></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const CARDS={
+ stamp:{name:"Heavy Stamp",cost:1,type:"ATTACK",art:"🖨️",text:"Deal 7 damage.",dmg:7},
+ parcel:{name:"Parcel Toss",cost:1,type:"ATTACK",art:"📦",text:"Deal 5 damage. Draw 1.",dmg:5,draw:1},
+ route:{name:"Reroute",cost:1,type:"SKILL",art:"🗺️",text:"Gain 7 Block.",block:7},
+ timetable:{name:"Timetable",cost:0,type:"SKILL",art:"🕰️",text:"Draw 2 cards.",draw:2},
+ express:{name:"Express Line",cost:2,type:"ATTACK",art:"🚂",text:"Deal 15 damage.",dmg:15},
+ sorting:{name:"Sorting Frenzy",cost:1,type:"ATTACK",art:"🗂️",text:"Deal 4 damage to ALL enemies.",dmg:4,all:true},
+ wax:{name:"Wax Seal",cost:1,type:"SKILL",art:"🔴",text:"Gain 5 Block. Enemy loses 2 Strength.",block:5,weak:2},
+ fragile:{name:"Fragile: Handle Roughly",cost:1,type:"ATTACK",art:"🍾",text:"Apply 5 Poison (delayed).",poison:5},
+ coal:{name:"Extra Coal",cost:0,type:"SKILL",art:"⚫",text:"Gain 1 Energy.",energy:1},
+ conductor:{name:"Conductor's Whistle",cost:1,type:"POWER",art:"🎺",text:"Gain 2 Strength for this battle.",str:2},
+ insurance:{name:"Postal Insurance",cost:2,type:"SKILL",art:"🛡️",text:"Gain 14 Block. Draw 1.",block:14,draw:1},
+ derail:{name:"Controlled Derail",cost:2,type:"ATTACK",art:"💥",text:"Deal 11 damage. Gain 6 Block.",dmg:11,block:6},
+ address:{name:"Wrong Address",cost:1,type:"SKILL",art:"🏷️",text:"Enemy's next attack deals 6 less.",weak:6},
+ mailbag:{name:"Bottomless Mailbag",cost:1,type:"POWER",art:"🎒",text:"Draw 1 extra card each turn.",drawPower:1},
+};
+const ENEMIES={
+ golem:{name:"Sorting Golem",face:"🤖",hp:34,moves:[["attack",7],["attack",10],["buff",2]]},
+ moth:{name:"Stamp Moth",face:"🦋",hp:26,moves:[["attack",6],["poison",3],["attack",9]]},
+ conductorGhost:{name:"The Late Conductor",face:"👻",hp:42,moves:[["attack",9],["block",10],["attack",13]]},
+ kettle:{name:"Runaway Kettle Engine",face:"🫖",hp:38,moves:[["attack",8],["attack",8],["buff",3]]},
+ elite:{name:"Chief Inspector Vex",face:"🦉",hp:68,moves:[["attack",12],["buff",2],["attack",15],["block",14]]},
+ boss:{name:"THE UNDELIVERABLE",face:"📮",hp:105,moves:[["attack",13],["poison",4],["attack",17],["buff",3],["block",18]]},
+};
+// Branching map: columns left->right, edges to next column
+const MAP=[];
+const kinds=[["battle","battle"],["battle","rest"],["battle","elite"],["rest","battle"],["battle","battle"],["elite","rest"],["boss"]];
+kinds.forEach((col,x)=>col.forEach((kind,y)=>MAP.push({id:x+"-"+y,x,y,kind,done:false})));
+function edgesOf(n){const nx=MAP.filter(m=>m.x===n.x+1);if(n.x>=5)return nx; // fully connected next column (branching choice)
+ return nx;}
+let S;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newRun(){S={hp:72,maxhp:72,gold:40,deck:["stamp","stamp","stamp","stamp","parcel","parcel","route","route","route","timetable"],pos:null,visited:new Set(),floor:0};MAP.forEach(n=>n.done=false);renderMap();}
+function hud(){$("#hud").innerHTML=S?`<span class="pill">❤️ ${S.hp}/${S.maxhp}</span><span class="pill">🪙 ${S.gold}</span><span class="pill">🃏 Deck ${S.deck.length}</span><span class="pill">🚉 Stop ${S.floor}/7</span>`:""}
+let AC;function beep(f=440){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(.08,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.18);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.2)}catch(e){}}
+function title(){S=null;hud();$("#screen").innerHTML=`<section class="hero"><div>
+<p style="letter-spacing:3px;color:#8fe3ff">ONE TRAIN · ONE MAILBAG · NO RETURN ADDRESS</p>
+<h1>The Brassbound<br>Post</h1><p style="font-size:19px;line-height:1.55">You are the last courier of the midnight postal railway. Stamp, sort and occasionally throw parcels at whatever haunts the line — build your deck stop by stop, rest in quiet sidings, face the Inspector, and deliver the final letter to <b>The Undeliverable</b>.</p>
+<p>🖱️ Click cards &nbsp;·&nbsp; ⌨️ Keys 1–9 play cards, <b>E</b> ends turn &nbsp;·&nbsp; Fully offline, one file.</p>
+<button class="btn" onclick="newRun()">🚂 Depart the depot</button>
+<button class="btn ghost" onclick="how()">How to play</button><div id="how"></div></div>
+<div class="panel center"><div class="train">🚂</div><div style="font-size:54px">📮 ✉️ 📦 🗺️</div>
+<p>Branching route map · energy &amp; block · enemy intents · poison &amp; strength · card rewards · elites · a boss</p></div></section>`}
+function how(){$("#how").innerHTML=`<div class="panel" style="margin-top:16px;text-align:left"><b>How to play</b><ul>
+<li>Pick a glowing station on the branching map.</li><li>In battle you get <b>3 Energy</b> and draw 5 cards each turn. Cards cost energy (blue circle).</li>
+<li>Enemies show their <b>intent</b> — block before big hits. Poison ticks at the start of the enemy turn.</li>
+<li>Win to draft 1 of 3 new cards. Rest stops heal. Elites are dangerous but pay well. Reach the boss at the end of the line.</li></ul></div>`}
+function available(){if(!S.pos)return MAP.filter(n=>n.x===0);const cur=MAP.find(n=>n.id===S.pos);return edgesOf(cur).filter(n=>!n.done)}
+function renderMap(){hud();const avail=new Set(available().map(n=>n.id));
+const px=n=>70+n.x*165, py=n=>n.kind==="boss"?280:(n.y===0?150:410);
+let lines="";MAP.forEach(n=>edgesOf(n).forEach(m=>{lines+=`<line x1="${px(n)}" y1="${py(n)}" x2="${px(m)}" y2="${py(m)}" stroke="${n.done?'#ffd97a':'#7fb3b866'}" stroke-width="4" stroke-dasharray="10 8"/>`}));
+const icon={battle:"⚔️",rest:"☕",elite:"🦉",boss:"📮"};
+$("#screen").innerHTML=`<h2>🗺️ Choose your next stop</h2><p>Every route ends at the final postbox. Rest sidings heal; elites pay in gold and better cards.</p>
+<div class="mapwrap"><svg viewBox="0 0 1080 560" preserveAspectRatio="none">${lines}</svg>
+${MAP.map(n=>`<button class="node ${avail.has(n.id)?'avail':''} ${n.done?'done':''} ${n.kind==='boss'?'boss':''}" style="left:${px(n)/10.8}%;top:${py(n)/5.6}%" ${avail.has(n.id)?`onclick="enterNode('${n.id}')"`:"disabled"} title="${n.kind}">${n.done?"✓":icon[n.kind]}</button>`).join("")}
+</div><p class="legend">⚔️ Battle &nbsp; ☕ Rest / heal &nbsp; 🦉 Elite &nbsp; 📮 Boss — glowing stations are reachable from your current stop.</p>`}
+function enterNode(id){const n=MAP.find(m=>m.id===id);S.pos=id;n.done=true;S.floor=n.x+1;beep(520);
+if(n.kind==="rest")return rest(); startBattle(n.kind)}
+function rest(){hud();const heal=Math.min(24,S.maxhp-S.hp);$("#screen").innerHTML=`<div class="panel center"><div class="big">☕</div><h2>Quiet Siding</h2>
+<p>The kettle is on. Nobody stamps anything here.</p><p>Heal <b>${heal} HP</b>, or take <b>35 gold</b> from the lost-property shelf instead.</p>
+<button class="btn" onclick="S.hp=Math.min(S.maxhp,S.hp+24);renderMap()">Rest (+${heal} HP)</button>
+<button class="btn ghost" onclick="S.gold+=35;renderMap()">Take 35 gold</button></div>`}
+// ---- Battle ----
+let B=null;
+function startBattle(kind){const pool=kind==="boss"?["boss"]:kind==="elite"?["elite"]:(Math.random()<.45?["golem","moth"]:["kettle"]);
+if(kind==="battle"&&S.floor>=4&&Math.random()<.5)pool.push("conductorGhost");
+B={kind,energy:3,block:0,str:0,drawPower:0,turn:1,sel:0,log:[],
+ enemies:pool.map(k=>{const e=ENEMIES[k];return{key:k,name:e.name,face:e.face,hp:e.hp,maxhp:e.hp,block:0,poison:0,str:0,mi:Math.floor(Math.random()*e.moves.length)}}),
+ draw:shuffle([...S.deck]),hand:[],discard:[]};
+drawCards(5);log(kind==="boss"?"The Undeliverable refuses delivery!":kind==="elite"?"Chief Inspector Vex demands your papers!":"Something blocks the line!");
+renderBattle()}
+function log(m){B.log.unshift(m);B.log=B.log.slice(0,7)}
+function drawCards(n){for(let i=0;i<n;i++){if(!B.draw.length){B.draw=shuffle(B.discard);B.discard=[]}if(B.draw.length)B.hand.push(B.draw.pop())}}
+function intent(e){const [t,v]=ENEMIES[e.key].moves[e.mi%ENEMIES[e.key].moves.length];
+return t==="attack"?`⚔️ Attack ${Math.max(0,v+e.str)}`:t==="block"?`🛡️ Block ${v}`:t==="buff"?`💪 +${v} Strength`:`☠️ Poison ${v}`}
+function cardHTML(id,i,onclick){const c=CARDS[id];return `<button class="card ${c.type.toLowerCase()}" ${onclick?`onclick="${onclick}"`:""} ${B&&c.cost>B.energy?"disabled":""}>
+<span class="cost">${c.cost}</span><div class="type">${c.type}${i!==undefined?" · KEY "+(i+1):""}</div><div class="art">${c.art}</div><b>${c.name}</b><p>${c.text}</p></button>`}
+function renderBattle(){hud();const e=B.enemies[B.sel]&&B.enemies[B.sel].hp>0?B.sel:B.enemies.findIndex(x=>x.hp>0);B.sel=Math.max(0,e);
+$("#screen").innerHTML=`<div class="battle"><div class="panel heroBox"><div class="face">🧑‍✈️</div><h3>The Courier</h3>
+<div class="bar"><i style="width:${100*S.hp/S.maxhp}%"></i></div><p>❤️ ${S.hp}/${S.maxhp} &nbsp; 🛡️ Block ${B.block}${B.str?" &nbsp; 💪 +"+B.str:""}</p>
+<div class="energy">⚡ Energy ${B.energy}/3</div><p class="piles"><span>🂠 Draw pile: ${B.draw.length}</span><span>🗑️ Discard: ${B.discard.length}</span></p>
+<div class="log">${B.log.map(x=>"• "+x).join("<br>")}</div></div>
+<div><div class="enemies">${B.enemies.map((en,i)=>en.hp>0?`<div class="panel enemy ${i===B.sel?'sel':''}" onclick="B.sel=${i};renderBattle()">
+<div class="intent">Intent: ${intent(en)}</div><div class="face">${en.face}</div><h3>${en.name}</h3>
+<div class="bar"><i style="width:${100*en.hp/en.maxhp}%"></i></div><p>❤️ ${en.hp}/${en.maxhp} ${en.block?"🛡️ "+en.block:""} ${en.poison?"☠️ "+en.poison:""} ${en.str?"💪 +"+en.str:""}</p></div>`:"").join("")}</div>
+<p class="center">Click an enemy to target it, then click a card (or press 1–9).</p>
+<div class="hand">${B.hand.map((id,i)=>cardHTML(id,i,`playCard(${i})`)).join("")||"<p>No cards in hand.</p>"}</div>
+<div class="controls"><button class="btn" onclick="endTurn()">End turn (E) ▶</button>
+<button class="btn ghost" onclick="if(confirm('Abandon this run?'))title()">Abandon run</button></div></div></div>`}
+function hurt(en,amt){const blocked=Math.min(en.block,amt);en.block-=blocked;en.hp-=amt-blocked;
+log(`${en.name} takes ${amt-blocked} damage${blocked?" ("+blocked+" blocked)":""}.`);if(en.hp<=0)log(en.name+" is sorted, stamped and gone!")}
+function playCard(i){const id=B.hand[i],c=CARDS[id];if(!c||c.cost>B.energy)return;B.energy-=c.cost;B.hand.splice(i,1);B.discard.push(id);beep(660);
+const target=B.enemies[B.sel]&&B.enemies[B.sel].hp>0?B.enemies[B.sel]:B.enemies.find(x=>x.hp>0);
+if(c.dmg){if(c.all)B.enemies.filter(x=>x.hp>0).forEach(en=>hurt(en,c.dmg+B.str));else if(target)hurt(target,c.dmg+B.str)}
+if(c.block){B.block+=c.block;log("You gain "+c.block+" Block.")}
+if(c.poison&&target){target.poison+=c.poison;log(target.name+" gains "+c.poison+" Poison.")}
+if(c.weak&&target){target.str-=c.weak;log(target.name+" loses "+c.weak+" Strength.")}
+if(c.str){B.str+=c.str;log("You gain "+c.str+" Strength.")}
+if(c.drawPower){B.drawPower+=c.drawPower;log("Your mailbag feels lighter. +draw each turn.")}
+if(c.energy){B.energy+=c.energy;log("+"+c.energy+" Energy.")}
+if(c.draw)drawCards(c.draw);
+if(B.enemies.every(x=>x.hp<=0))return winBattle();
+renderBattle()}
+function endTurn(){beep(330);B.discard.push(...B.hand);B.hand=[];
+for(const en of B.enemies){if(en.hp<=0)continue;
+ if(en.poison>0){en.hp-=en.poison;log(en.name+" takes "+en.poison+" poison damage.");en.poison=Math.max(0,en.poison-1);if(en.hp<=0){log(en.name+" dissolves into undelivered mail.");continue}}
+ const [t,v]=ENEMIES[en.key].moves[en.mi%ENEMIES[en.key].moves.length];en.mi++;
+ if(t==="attack"){const dmg=Math.max(0,v+en.str),blocked=Math.min(B.block,dmg);B.block-=blocked;S.hp-=dmg-blocked;log(`${en.name} attacks for ${dmg}${blocked?" ("+blocked+" blocked)":""}!`)}
+ else if(t==="block"){en.block+=v;log(en.name+" gains "+v+" Block.")}
+ else if(t==="buff"){en.str+=v;log(en.name+" gains "+v+" Strength.")}
+ else{S.hp-=v;log(en.name+" poisons you for "+v+".")}
+ if(S.hp<=0)return lose()}
+if(B.enemies.every(x=>x.hp<=0))return winBattle();
+B.turn++;B.energy=3;B.block=0;drawCards(5+B.drawPower);renderBattle()}
+function winBattle(){beep(880);const gold=B.kind==="elite"?70:B.kind==="boss"?0:25+Math.floor(Math.random()*20);S.gold+=gold;
+if(B.kind==="boss")return victory();
+const pool=Object.keys(CARDS).filter(k=>!["stamp","route"].includes(k));
+const picks=shuffle([...pool]).slice(0,3);B=null;hud();
+$("#screen").innerHTML=`<div class="panel center"><div class="big">🎉</div><h2>Stop cleared! +${gold} gold</h2>
+<p>Choose <b>1 of 3</b> cards to add to your deck — or skip to keep it lean.</p>
+<div class="rewards">${picks.map(id=>cardHTML(id,undefined,`S.deck.push('${id}');renderMap()`)).join("")}</div>
+<p><button class="btn ghost" onclick="renderMap()">Skip reward</button></p></div>`}
+function victory(){hud();$("#screen").innerHTML=`<div class="panel center"><div class="big">📬</div><h1>DELIVERED!</h1>
+<p>The final letter reaches its address at last. The line goes quiet, the kettle sings, and somewhere a postbox smiles.</p>
+<p>Final deck: ${S.deck.length} cards · Gold: ${S.gold} · HP left: ${S.hp}/${S.maxhp}</p>
+<button class="btn" onclick="newRun()">🚂 New run</button> <button class="btn ghost" onclick="title()">Title</button></div>`}
+function lose(){S.hp=0;hud();$("#screen").innerHTML=`<div class="panel center"><div class="big">📭</div><h1>RETURN TO SENDER</h1>
+<p>The mailbag is found weeks later, politely stamped <i>address unknown</i>.</p>
+<button class="btn" onclick="newRun()">🚂 Try another run</button> <button class="btn ghost" onclick="title()">Title</button></div>`}
+document.addEventListener("keydown",e=>{if(!B)return;if(e.key>="1"&&e.key<="9")playCard(+e.key-1);
+if(e.key.toLowerCase()==="e")endTurn()});
+title();
+</script></body></html>
