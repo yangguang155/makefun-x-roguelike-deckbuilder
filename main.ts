@@ -2,7 +2,8 @@
 // Node 22+ erasable TypeScript: run with `node main.ts`.
 // No dependencies: PNG encoding via node:zlib, software rasterizer below.
 import { deflateSync } from "node:zlib";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { buildDossier } from "./vendor/makefun-game.ts";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -348,3 +349,32 @@ validate();
 const dir = writeShots();
 console.log("OK — The Brassbound Post validated; screenshots in " + dir);
 console.log("Play: open game/index.html in any browser (fully offline).");
+
+// ---------- hand in: copy game + screenshots to the output dir, write the dossier ----------
+// The grader reads /output/dossier.json (MAKEFUN_OUTPUT_DIR stands in locally); without it
+// the judge has nothing to compare. The repo itself may be read-only there, so every
+// write goes to the output directory, never back into the entry tree.
+function handIn(): void {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const out = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  try {
+    mkdirSync(out, { recursive: true });
+    cpSync(join(here, "game"), join(out, "game"), { recursive: true });
+    mkdirSync(join(out, "screenshots"), { recursive: true });
+    if (existsSync(join(here, "screenshots"))) {
+      cpSync(join(here, "screenshots"), join(out, "screenshots"), { recursive: true });
+    }
+    const caps = {
+      text_max_bytes: 163840,
+      screenshots: { max: 4, max_bytes: 262144 },
+      game_max_files: 993,
+      game_max_bytes: 50331648,
+      game_path_max_bytes: 1000,
+    };
+    writeFileSync(join(out, "dossier.json"), buildDossier(out, caps));
+    console.log("wrote " + join(out, "dossier.json"));
+  } catch (e) {
+    console.log("dossier hand-in skipped here (" + (e instanceof Error ? e.message : String(e)) + ")");
+  }
+}
+handIn();
